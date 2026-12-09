@@ -1,0 +1,69 @@
+# Build loop - 2026-12-09
+
+Run: `/build-loop --push`. Start: tree clean, `check.ps1 -Fast` green, `50c4e0b` pushed.
+P1.3 is the owner's read-through; nothing depends on it, so the loop leaves it unticked for the owner.
+
+## P1.5 - Input frame, game state, checksum, tick
+
+**Goal.** The simulation skeleton every later step builds on: a validated input frame, a game state
+that ticks one frame per call, and save/load/checksum that make rollback and desync detection possible.
+
+**Acceptance criteria.**
+1. `InputFrame` holds `move_dir` (`NO_MOVE` or 0..`AIM_DIRECTIONS`-1), `aim` (0..`AIM_DIRECTIONS`-1) and
+   button bits STRIKE, NEEDLE, BARRIER, DASH, CREEP; `to_packed()`/`from_packed()` round-trip every
+   field at its extremes.
+2. `from_packed()` of any int (peer data is untrusted) yields a valid frame: out-of-range move becomes
+   `NO_MOVE`, unknown bits are dropped; it never errors.
+3. A new `DuelSim` is at frame 0 with 2 players, no buttons held.
+4. `tick(inputs)` advances the frame by exactly 1 and stores each player's held buttons (needed for
+   tap/release edges in later steps). A wrong number of inputs is rejected without advancing.
+5. `load_state(save_state())` reproduces the state exactly; wrong-length data is rejected (returns
+   false, state unchanged).
+6. Twin run: two sims fed the same scripted inputs have equal checksums on every frame.
+7. Rollback equivalence: save at frame 50, tick 20 frames with mispredicted inputs, load, re-tick with
+   the true inputs -> identical state to a straight run.
+8. `checksum()` changes when any state field changes; a known state has a pinned checksum, so a
+   format change shows up as a test failure.
+
+**Files (all sim).** `scripts/sim/input_frame.gd`, `scripts/sim/player_state.gd`,
+`scripts/sim/duel_sim.gd`, `scripts/sim/state_hash.gd`; tests `test_input_frame.gd`,
+`test_duel_sim.gd`, `test_state_hash.gd`; helper `tests/helpers/input_script.gd` if it pays off.
+
+**Design.** State serialises to a flat `PackedInt64Array` (cheap copy for the rollback ring, cheap
+compare). Checksum: 32-bit FNV-1a over the 32-bit halves of each element, masked after every
+multiply so no int ever overflows. Positions are not added yet: movement (P1.8) adds them with the
+arena. Events API is deferred to the first step that emits one (P1.10), per ARCHITECTURE.
+
+**Open questions.** None that block: no design rule is decided here.
+
+**ADR?** Yes, short: state layout and checksum format (0006).
+
+**Design review (`network-programmer`), all adopted:**
+1. MUST: `checksum()` = `StateHash.of(save_state())`, so nothing can be saved but not hashed. AC8 becomes "changing any single element of the save array changes the checksum"; AC5 also checks save(load(x)) == x.
+2. MUST: input bit layout pinned in ADR 0006: aim bits 0-7, move bits 8-16 with `NO_MOVE` = 511, buttons bits 17-21, bits 22-31 reserved; `from_packed` masks to 32 bits first and maps any aim or move outside the range to valid values; a test pins one packed int.
+3. MUST: buttons are held levels only, never edges (prediction repeats the last input; a repeated edge would fire phantom Needles/Dashes). `tick` inputs are indexed by player slot, never local/remote.
+4. SHOULD: state header: element 0 = `STATE_FORMAT_VERSION` (also for the net handshake), element 1 = frame; `load_state` rejects a wrong version.
+5. SHOULD: hash each element as two masked unsigned 32-bit words; pin the empty hash; add `save_into(buf)` that reuses the buffer for the rollback ring.
+6. SHOULD: the sim keeps no reference to caller data (inputs, loaded arrays); `load_state` writes into existing objects; null inputs are rejected like a wrong count.
+
+Noted for P1.20: the view must latch Needle/Dash taps that fall between physics ticks.
+
+Pinned values computed independently (PowerShell bigint FNV-1a): empty 2166136261, [1] 3950255460,
+[-1] 913903779, [1,2] 1198435030, [2,1] 3320576206, new sim [1,0,0,0] 1048580676; packed
+(aim 3, move 64 stored as 65, STRIKE|CREEP) 2244867 (corrected after the move encoding changed to direction + 1).
+
+**Built.** `InputFrame`, `PlayerState`, `DuelSim`, `StateHash` in `scripts/sim/`; ADR 0006. One
+deviation from the design review: `NO_MOVE` = -1 and packs as 0 (move stored as direction + 1), so an
+all-zero word is the idle frame and a zero-filled slot can never mean "walk". `Button` was renamed
+`ButtonBit` (it shadowed Godot's `Button` class).
+
+**Review.** Scope: PASS (twice). `network-programmer` and `qa-tester` independently found the same
+bug: `tick` stored a hand-built local frame's raw button bits while the peer simulates the masked
+packed word, which is a desync. Reproduced (checksum 1276876291 instead of 3417523602), fixed by
+having `tick` simulate `from_packed(to_packed(input))`, regression test added. Also added:
+rollback at depths 1, 8 and 20 with a check that the misprediction really changed state; the
+move-field edge (stored 256 = direction 255, 257 = no move); over-long and zero-filled (version 0)
+loads rejected; aim expectation derived from `AIM_DIRECTIONS`. Packet-format rules for P1.38 noted
+in ADR 0006. Rejected: none.
+
+**Try it.** Nothing visible changes; no launch needed.
