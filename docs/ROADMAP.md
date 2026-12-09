@@ -82,7 +82,8 @@ two PCs finish a first-to-5 match over Steam P2P (Spacewar, app 480) with no des
 - [ ] P1.42 [net] Lobbies (region filter) and friend invites.
 - [ ] P1.43 [net] Steam Networking Sockets over SDR as the rollback transport.
 - [ ] P1.44 [owner] Two-PC first-to-5 match with no desync; latency and rollback figures recorded.
-- [ ] P1.45 Write the Phase 2 steps for owner approval.
+- [ ] P1.45 [owner] Play the slice for depth (ADR 0007): if it feels flat, try view-only depth (tilted camera, parallax, lighting); if still not enough, a short 3D spike with `prototyper` and a new ADR.
+- [ ] P1.46 Write the Phase 2 steps for owner approval.
 
 ## Phase 2 - Steam Playtest (draft)
 
