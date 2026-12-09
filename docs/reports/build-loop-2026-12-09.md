@@ -155,3 +155,24 @@ reported); `assert_gt` tests tightened to exact error counts; added empty obstac
 far edge, inset boundary tests; facings derived from `Tuning.AIM_DIRECTIONS`. Tests split into
 `test_arena_data.gd` and `test_bamboo_grove.gd` (lint method limit). Rejected: none.
 **Try it.** Nothing visible.
+
+**Design review (`network-programmer`), all adopted.** MUST: the centre-inside tie-break was
+asymmetric; now the step is refused (restores the pre-step position), which mirrors. MUST: the sim
+keeps its own sub-px copy (`ArenaGeometry`), never the shared Resource, and refuses an arena that
+fails `validate()`. SHOULD: `validate()` now enforces 2R between obstacles (Euclidean) and from
+walls, and spawns at least R from walls and obstacles; contact uses integer squared distance with
+exact axis pushes and `scale_to` only at corners; the arena content hash is in the state header
+(v2), so different arena data fails the checksum and `load_state`; symmetry test drives a long
+seeded run and asserts it really hit things. NIT: slot order 0 then 1 is documented.
+
+## P1.8 outcome
+
+**Built.** `ArenaGeometry` (sim copy of the arena, sub-px, content hash), `Movement.apply`
+(run 768 / creep 333 sub-px per frame, exact axis push at faces, `scale_to` at corners, step
+refused if the centre would land on an obstacle, wall clamp), `PlayerState` pos/facing, state v2.
+**Review.** Scope: PASS. `network-programmer`: no MUST/SHOULD; NITs applied (assert on a rejected
+arena in `DuelSim._init`, geometry documented read-only and shareable). `qa-tester`: added the
+side-wall clamp, all four face pushes with exact values, slot 1 creep. Its "null arena crashes"
+finding is handled by the assert: `from_data` returning null is the failure path, documented.
+Rejected: none.
+**Try it.** Nothing visible yet (views start at P1.20).

@@ -33,3 +33,11 @@ func test_burn_ends_inside_the_arena() -> void:
 	assert_gt(Tuning.BURN_FULL_FRAMES, Tuning.BURN_START_FRAMES)
 	assert_gt(Tuning.BURN_FINAL_AREA_PERCENT, 0)
 	assert_lt(Tuning.BURN_FINAL_AREA_PERCENT, 100)
+
+
+func test_movement_matches_the_prototype() -> void:
+	assert_eq(Tuning.RUN_SPEED_SUBPX, Tuning.SUBPX_PER_PX * 3, "run is 3 px per frame")
+	# creep is 1.3 px per frame: 332.8 sub-px, rounded
+	assert_eq(Tuning.CREEP_SPEED_SUBPX, (Tuning.SUBPX_PER_PX * 13 + 5) / 10)
+	var radius: int = Tuning.PLAYER_RADIUS_PX * Tuning.SUBPX_PER_PX
+	assert_lt(Tuning.RUN_SPEED_SUBPX, radius, "a step is shorter than the radius")

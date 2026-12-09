@@ -12,6 +12,11 @@ const MAX_ROLLBACK_FRAMES: int = 8
 const CHECKSUM_INTERVAL_FRAMES: int = 60
 const DISCONNECT_GRACE_FRAMES: int = 600
 
+# Movement (docs/design/bamboo-grove-blockout.md section 6, from the prototype)
+const PLAYER_RADIUS_PX: int = 14
+const RUN_SPEED_SUBPX: int = 768
+const CREEP_SPEED_SUBPX: int = 333
+
 # Match
 const ROUNDS_TO_WIN: int = 5
 

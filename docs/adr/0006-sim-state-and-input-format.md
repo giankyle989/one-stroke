@@ -12,7 +12,9 @@ the handshake depend on them.
 ## Decision
 
 - **State.** `DuelSim.save_into(buf)` / `save_state()` write the whole state to one flat
-  `PackedInt64Array`: `[STATE_FORMAT_VERSION, frame, player 0 fields..., player 1 fields...]`.
+  `PackedInt64Array`: `[STATE_FORMAT_VERSION, arena content hash, frame, player 0 fields..., player 1 fields...]`
+  (version 2, P1.8: the arena hash makes peers on different arena data fail the checksum; the
+  arena itself is constant during a match and lives in `ArenaGeometry`, outside the saved state).
   Each `PlayerState` writes and reads its own fields in one fixed order. `load_state` rejects data
   of the wrong length or version and changes nothing. `save_into` reuses the caller's buffer so the
   rollback ring does not allocate. `STATE_FORMAT_VERSION` is bumped whenever the layout changes and

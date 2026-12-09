@@ -4,24 +4,35 @@ extends RefCounted
 ## tick(); its whole state saves to a flat PackedInt64Array for rollback, and checksum() hashes
 ## exactly that array, so no field can be saved without also being compared between peers.
 ##
-## Saved layout: [STATE_FORMAT_VERSION, frame, player 0 fields..., player 1 fields...].
+## Saved layout: [STATE_FORMAT_VERSION, arena content hash, frame, player 0 fields...,
+## player 1 fields...]. Players are simulated in slot order, 0 then 1.
 ## The simulation never keeps a reference to data passed in (inputs or loaded arrays).
 
 ## Bump whenever the saved layout changes; peers on different versions must not play.
-const STATE_FORMAT_VERSION: int = 1
+const STATE_FORMAT_VERSION: int = 2  # not-tuning: format version, bumped by hand
 const PLAYER_COUNT: int = 2  # not-tuning: one-versus-one is fixed (PROJECT_CONTEXT)
 
 const _VERSION_INDEX: int = 0
-const _FRAME_INDEX: int = 1
-const _HEADER_SIZE: int = 2  # not-tuning: version and frame
+const _ARENA_INDEX: int = 1
+const _FRAME_INDEX: int = 2  # not-tuning: header slot
+const _HEADER_SIZE: int = 3  # not-tuning: version, arena, frame
 
 var frame: int = 0
 var players: Array[PlayerState] = []
+var arena: ArenaGeometry
 
 
-func _init() -> void:
+## A new duel on `geometry` (from ArenaGeometry.from_data), players on their spawns.
+func _init(geometry: ArenaGeometry) -> void:
+	assert(geometry != null, "ArenaGeometry.from_data rejected the arena")
+	arena = geometry
 	for i: int in PLAYER_COUNT:
-		players.append(PlayerState.new())
+		var p: PlayerState = PlayerState.new()
+		var o: int = i * ArenaGeometry.SPAWN_FIELDS
+		p.pos_x = arena.spawns[o]
+		p.pos_y = arena.spawns[o + 1]
+		p.facing = arena.spawns[o + ArenaGeometry.SPAWN_FIELDS - 1]
+		players.append(p)
 
 
 ## Advances one frame. `inputs` is indexed by player slot (0 and 1), never local/remote.
@@ -34,6 +45,7 @@ func tick(inputs: Array[InputFrame]) -> bool:
 		# frame with out-of-range fields must be read exactly as the peer reads it.
 		var input: InputFrame = InputFrame.from_packed(inputs[i].to_packed())
 		players[i].held_buttons = input.buttons
+		Movement.apply(players[i], input, arena)
 	frame += 1
 	return true
 
@@ -48,6 +60,7 @@ func save_into(buf: PackedInt64Array) -> void:
 	if buf.size() != state_size():
 		buf.resize(state_size())
 	buf[_VERSION_INDEX] = STATE_FORMAT_VERSION
+	buf[_ARENA_INDEX] = arena.content_hash
 	buf[_FRAME_INDEX] = frame
 	var offset: int = _HEADER_SIZE
 	for p: PlayerState in players:
@@ -61,9 +74,11 @@ func save_state() -> PackedInt64Array:
 
 
 ## Restores a state from save_state()/save_into(). Rejects (returns false, changes nothing) data
-## of the wrong length or format version.
+## of the wrong length, format version or arena.
 func load_state(data: PackedInt64Array) -> bool:
 	if data.size() != state_size() or data[_VERSION_INDEX] != STATE_FORMAT_VERSION:
+		return false
+	if data[_ARENA_INDEX] != arena.content_hash:
 		return false
 	frame = data[_FRAME_INDEX]
 	var offset: int = _HEADER_SIZE

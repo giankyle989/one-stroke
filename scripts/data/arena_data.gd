@@ -30,10 +30,11 @@ func mirror_rect(r: Rect2i) -> Rect2i:
 	return Rect2i(size_px - r.position - r.size, r.size)
 
 
-## Every content error, empty when the arena is usable.
+## Every content error, empty when the arena is usable. Besides symmetry, it enforces the spacing
+## that keeps collision order-independent: obstacles at least two player radii from each other
+## and from the walls, so a player never touches two things at once.
 func validate() -> PackedStringArray:
 	var errors: PackedStringArray = PackedStringArray()
-	var bounds: Rect2i = Rect2i(Vector2i.ZERO, size_px)
 	if obstacle_kinds.size() != obstacles.size():
 		errors.append(
 			(
@@ -42,20 +43,33 @@ func validate() -> PackedStringArray:
 			)
 		)
 	for i: int in obstacles.size():
-		var r: Rect2i = obstacles[i]
-		if not bounds.encloses(r) or r.size.x <= 0 or r.size.y <= 0:
-			errors.append("obstacle %d %s is empty or outside the arena" % [i, r])
-		var twin: int = obstacles.find(mirror_rect(r))
-		if twin < 0:
-			errors.append("obstacle %d %s has no point twin" % [i, r])
-		elif twin < obstacle_kinds.size() and i < obstacle_kinds.size():
-			if obstacle_kinds[twin] != obstacle_kinds[i]:
-				errors.append("obstacle %d and its twin %d differ in kind" % [i, twin])
+		_validate_obstacle(i, errors)
+		for j: int in range(i + 1, obstacles.size()):
+			if _gap_squared(obstacles[i], obstacles[j]) < _squared(Tuning.PLAYER_RADIUS_PX * 2):
+				errors.append("obstacles %d and %d are closer than two player radii" % [i, j])
 	_validate_spawns(errors)
 	var safe: Vector2i = size_px - burn_final_inset_px * 2
 	if burn_final_inset_px.x < 0 or burn_final_inset_px.y < 0 or safe.x <= 0 or safe.y <= 0:
 		errors.append("burn inset %s leaves no safe area" % [burn_final_inset_px])
 	return errors
+
+
+func _validate_obstacle(i: int, errors: PackedStringArray) -> void:
+	var r: Rect2i = obstacles[i]
+	if not Rect2i(Vector2i.ZERO, size_px).encloses(r) or r.size.x <= 0 or r.size.y <= 0:
+		errors.append("obstacle %d %s is empty or outside the arena" % [i, r])
+	var wall: int = Tuning.PLAYER_RADIUS_PX * 2
+	if (
+		mini(r.position.x, r.position.y) < wall
+		or mini(size_px.x - r.end.x, size_px.y - r.end.y) < wall
+	):
+		errors.append("obstacle %d %s is closer than two player radii to a wall" % [i, r])
+	var twin: int = obstacles.find(mirror_rect(r))
+	if twin < 0:
+		errors.append("obstacle %d %s has no point twin" % [i, r])
+	elif twin < obstacle_kinds.size() and i < obstacle_kinds.size():
+		if obstacle_kinds[twin] != obstacle_kinds[i]:
+			errors.append("obstacle %d and its twin %d differ in kind" % [i, twin])
 
 
 func _validate_spawns(errors: PackedStringArray) -> void:
@@ -74,9 +88,21 @@ func _validate_spawns(errors: PackedStringArray) -> void:
 		errors.append(
 			"spawn facings %d and %d are not opposite" % [spawn_facings[0], spawn_facings[1]]
 		)
+	var r: int = Tuning.PLAYER_RADIUS_PX
 	for s: Vector2i in spawns_px:
-		if not Rect2i(Vector2i.ZERO, size_px).has_point(s):
-			errors.append("spawn %s is outside the arena" % [s])
-		for r: Rect2i in obstacles:
-			if r.has_point(s):
-				errors.append("spawn %s is inside obstacle %s" % [s, r])
+		if s.x < r or s.y < r or s.x > size_px.x - r or s.y > size_px.y - r:
+			errors.append("spawn %s is closer than a player radius to a wall" % [s])
+		for o: Rect2i in obstacles:
+			if _gap_squared(Rect2i(s, Vector2i.ZERO), o) < _squared(r):
+				errors.append("spawn %s is closer than a player radius to obstacle %s" % [s, o])
+
+
+## Squared Euclidean distance between two rectangles (0 when they touch or overlap).
+static func _gap_squared(a: Rect2i, b: Rect2i) -> int:
+	var gx: int = maxi(0, maxi(b.position.x - a.end.x, a.position.x - b.end.x))
+	var gy: int = maxi(0, maxi(b.position.y - a.end.y, a.position.y - b.end.y))
+	return gx * gx + gy * gy
+
+
+static func _squared(n: int) -> int:
+	return n * n
