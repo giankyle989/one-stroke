@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ArenaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/arena_data.gd" id="1_d8sjf"]
+
+[resource]
+script = ExtResource("1_d8sjf")
+size_px = Vector2i(680, 1200)
+obstacles = Array[Rect2i]([Rect2i(90, 220, 150, 60), Rect2i(440, 220, 150, 60), Rect2i(90, 920, 150, 60), Rect2i(440, 920, 150, 60), Rect2i(250, 400, 180, 80), Rect2i(250, 720, 180, 80), Rect2i(40, 560, 110, 80), Rect2i(530, 560, 110, 80), Rect2i(300, 560, 80, 80)])
+obstacle_kinds = PackedInt32Array(0, 0, 0, 0, 1, 1, 1, 1, 1)
+spawns_px = Array[Vector2i]([Vector2i(340, 1120), Vector2i(340, 80)])
+spawn_facings = PackedInt32Array(192, 64)
+burn_final_inset_px = Vector2i(154, 271)
