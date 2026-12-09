@@ -447,3 +447,10 @@ decided duel freezing needles and the buffer, and the 9 px thin-obstacle edge (t
 split into `test_needle.gd` (flight) and `test_needle_buffer.gd` (cast and buffer) for the lint
 method limit. Rejected: none.
 **Carry to P1.13.** Reflect resets a needle's range and swaps its owner: re-prove the 4-slot bound.
+
+## P1.12 committed
+
+## Stopped after P1.12: context length
+
+Resume with `/build-loop until P1.15` in a fresh session. Next: P1.13 Barrier and Reflect
+(includes the Heavy Stroke breaking the Barrier; re-prove the 4-slot needle bound under Reflect).
