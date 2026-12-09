@@ -364,3 +364,62 @@ centre after the slow move, which is what the prototype's `melee` does (it uses 
 boundary, no turning/moving in HEAVY and its recovery (idle at R+34), obstacles not blocking the
 lane (R5 between, 116 px), the early-release Strike's hit tick, a Heavy-vs-Strike trade.
 Rejected: none.
+
+## P1.11 committed
+
+## P1.12 - Ink Needle (plan)
+
+**Goal.** A tapped Needle costs 1 Ink, casts for 12 frames, then flies straight at 19 px/f up to
+560 px, dying in obstacles and walls and killing the opponent it touches.
+
+**Acceptance (proto:187, 181, 205, 230-245).**
+- A NEEDLE press edge from IDLE with at least 1 whole Ink starts CAST and spends 1 Ink
+  (`NEEDLE_INK_COST`); without Ink nothing happens. Priority when several presses land on one
+  tick, as in `act()`: Strike, then Needle (then Barrier, Dash later). The press tick turns to aim
+  and does not move; CAST and its recovery neither move nor turn.
+- CAST counts 1..12 (`NEEDLE_CAST_FRAMES`); on the tick it reaches 12 the needle spawns at the
+  centre + facing x (R + 6 px) and the player enters NEEDLE_RECOVERY for the new
+  `NEEDLE_RECOVERY_FRAMES` 10 (proto `nr`), then IDLE.
+- A needle moves in 2 half-steps per tick: each half-step = facing vector x new
+  `NEEDLE_SPEED_SUBPX` 4864 (19 px) / 2 per axis (2432 along the facing, truncated per axis), and
+  adds 2432 to its travelled distance. After each half-step it dies if its point is strictly
+  inside an obstacle, outside the arena (x < 0, x > W, y < 0, y > H), or past the new
+  `NEEDLE_RANGE_PX` 560 (travelled > 143360). Otherwise, if its point is closer than the new
+  `NEEDLE_HIT_RADIUS_PX` 17 (R + 3) to the opponent's centre (squared, strict), the opponent is
+  marked pending (kill rules as P1.10) and the needle dies. A dead or pending opponent is skipped.
+- Needles spawned this tick move on this tick (proto: `step`, then `melee`, then `updNeedles`).
+- Needles are saved state: a fixed pool of new `NEEDLE_SLOTS` 4 slots, each [active, x, y,
+  half_vx, half_vy, owner, travelled, origin_x, origin_y] (origin = thrower's centre, for the
+  trail in P1.17). A new needle takes the lowest free slot; needles update in slot order. Bound:
+  one needle per player per 22 frames, each lives at most 30 frames, so at most 2 per player.
+  `STATE_FORMAT_VERSION` 6.
+- The duel freezes needles too once decided.
+
+**Files.** `tuning.gd`, `player_state.gd` (CAST, NEEDLE_RECOVERY), new `scripts/sim/needle.gd`
+(pool, update), `duel_sim.gd`, tests. **ADR.** No.
+**Not here.** Barrier block and Reflect (P1.13), Dash invulnerability (P1.14), decoys (P1.18),
+trail and Splash Reveal (P1.17), burning edge (P1.19).
+
+**Design reviews.** `systems-designer`: timeline confirmed with numbers (press N; spawn and first
+move on N+12; a target 100 px ahead is hit on N+15 at half-step 7; recovery N+13..N+22; next press
+N+23, so the bound is one needle per 23 frames; a needle dies on half-step 59, within 30 ticks; at
+most 2 per player). A player at 299 Ink sub-units regenerates to 300 on the press tick and can cast.
+`network-programmer` (to apply): the pool is 4 fixed slots fully overwritten by `load_state`, free
+slot found by scanning saved `active` flags; a full pool spawns nothing but still spends the Ink;
+the half-step is computed once at spawn as `f * (NEEDLE_SPEED_SUBPX / 2) / ONE` and stored, with
+an even-speed guard; the Ink gate is in sub-units; mirrored needle trade test; pending-target skip
+test; the spawn point is only tested from the first half-step, as in the prototype; dead slots are
+zeroed; `ArenaData.validate()` should require obstacles thicker than a half-step (9.5 px). Both:
+re-prove the pool bound when Reflect (P1.13) resets a needle's range.
+
+## Stopped at P1.12: owner decision needed
+
+The prototype buffers Needle and Dash presses for 6 frames (`peek()`, proto:247, 262; consumed by
+`clr`): a Needle tapped during a Strike's recovery still casts when the player becomes free, if
+within 6 frames. The Strike has no buffer. The plan reads the press edge only, so such a tap is
+lost. Porting the buffer as-is means a per-player buffer counter in the saved sim state (inputs
+stay held levels, ADR 0006). This changes feel and the input contract, so it is the owner's call:
+1. Port it: 6-frame buffer for Needle and Dash in the sim (recommended for the side-by-side
+   prototype comparison).
+2. Edge only, like the Strike.
+Resume with `/build-loop until P1.15` after deciding; the P1.12 plan above is ready to build.
