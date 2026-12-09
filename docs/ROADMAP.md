@@ -29,7 +29,7 @@ two PCs finish a first-to-5 match over Steam P2P (Spacewar, app 480) with no des
 - [ ] P1.3 [owner] Read through `CLAUDE.md`, PROJECT_CONTEXT and the ADRs; first commit on `develop`.
 
 ### Task 2 - Deterministic simulation core
-- [ ] P1.4 [sim] Fixed-point helpers: integer sin/cos table for `AIM_DIRECTIONS`, integer length and normalize, with exact tests.
+- [x] P1.4 [sim] Fixed-point helpers: integer sin/cos table for `AIM_DIRECTIONS`, integer length and normalize, with exact tests.
 - [ ] P1.5 [sim] Input frame type, game state with `save_state`/`load_state`/`checksum`, `tick(inputs)`; determinism tests (same inputs twice; save/tick/load/re-tick).
 - [ ] P1.6 [design] Bamboo Grove map design (`level-designer`): top-down blockout of bamboo clumps and rocks, mirror line, hidden spawns about 6 s apart, sightline map showing about one third out of sight, low edges that Strikes cross, Burning Scroll shrink path. [owner] approves the blockout.
 - [ ] P1.7 [data] Arena Resource script and the Bamboo Grove `.tres` from the approved blockout.
