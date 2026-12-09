@@ -21,6 +21,9 @@ and rollback flow: `docs/ARCHITECTURE.md`. Decisions: `docs/adr/`.
    The main branch is `develop`: commit there, and target it with any PR. There is no `main` or `master`.
 7. A decision that future sessions might reverse -> new ADR in the same commit.
 
+To run these steps back to back until the next owner decision, use the `build-loop` skill
+(`/build-loop [N | until P1.x | only P1.x] [--push]`); it logs to `docs/reports/build-loop-<date>.md`.
+
 Feel is the owner's verdict: never claim a duel feels right. Network quality is measured, not
 felt: report rollback counts, desyncs and latency figures, not impressions.
 
