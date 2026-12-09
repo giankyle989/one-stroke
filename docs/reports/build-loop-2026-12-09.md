@@ -238,3 +238,67 @@ constant), recovery 20 f; no movement in windup/strike/recovery; facing updates 
 hit if centre distance <= 62 + 14 px and (distance < 21 px or within the 90-degree arc); the
 press is an edge from `held_buttons`, computed before it is overwritten; both hitting on the same
 frame is a trade (each melee check ignores the attacker's own pending death).
+
+---
+# Run 3: `/build-loop until P1.15` (no push), resumed at P1.10
+
+## P1.10 - Strike, kill, same-frame trade (plan)
+
+**Goal.** A tapped Strike winds up, hits in a 90-degree arc in front, recovers, and kills; two kills
+on the same frame are a trade.
+
+**Acceptance (prototype order, proto:320: step both players, then melee for slot 0, then slot 1,
+then pending deaths resolve).**
+- Each player has an action state (IDLE, WINDUP, STRIKE, RECOVERY) with a frame counter and a
+  duration; plus `dead`. Saved, loaded, hashed; the duel `outcome` (NONE, SLOT_0_WINS, SLOT_1_WINS,
+  TRADE) is in the header. `STATE_FORMAT_VERSION` 4.
+- A Strike starts on a press edge (STRIKE held now, not held last frame), only from IDLE. Press on
+  tick N: WINDUP; STRIKE (hitbox live) on ticks N+8..N+10 (`STRIKE_STARTUP_FRAMES` 8, new
+  `STRIKE_ACTIVE_FRAMES` 3 from proto `F.sa`); RECOVERY 20 f; IDLE again at the end of tick N+31, so
+  the next press is read on N+32.
+- Only IDLE players move and turn (facing = aim); WINDUP, STRIKE and RECOVERY stand still facing
+  where they were (proto:197-209).
+- Hit: centre distance <= `STRIKE_RANGE_PX` 62 + R 14 = 76 px, and either distance < 1.5 R = 21 px
+  (new `STRIKE_POINT_BLANK_PX` 21, proto:219) or the target inside the arc (edge included) of
+  `STRIKE_ARC_DEGREES` 90 around facing (the prototype's 0.8 rad, about 92 degrees, is rounded to the
+  GDD's 90). Integer test: dot product with the Q16 facing vector against `cos_dir(32)`. Obstacles
+  do not block Strikes (all edges low).
+- A hit marks the target pending; a melee check skips a dead or already-pending target, but not an
+  attacker who is pending, so two Strikes landing on the same frame both connect: trade, no point.
+  After the checks, pending players die. One death: the other slot wins.
+- Dead players do nothing (no regen, no movement). Once `outcome` is set the duel is frozen
+  (frames still count) until round flow (P1.15).
+- Mirror: point-mirrored setups give mirrored results.
+
+**Files.** `scripts/tuning.gd`, `scripts/sim/player_state.gd`, `scripts/sim/duel_sim.gd`, new
+`scripts/sim/strike.gd` (hit test), tests. **ADR.** No. **Not here.** Heavy (charge on a held
+Strike, P1.11), Barrier block (P1.13), Dash invulnerability (P1.14), Splash Reveal (P1.17), events
+for the view (with the view steps).
+
+**Design reviews, all adopted.** `systems-designer` confirmed the timeline (press N, live N+8..N+10,
+next press N+32). Changes: the arc edge is inclusive (proto `<= .8`); the press tick turns to aim
+but does not move; tests release STRIKE before N+8 (P1.11 makes a held Strike charge; until then a
+hold strikes on N+8); `hit_done` added now (one hit per Strike, needed by the Barrier pushback).
+`network-programmer`: range is checked first, all with squared integer distances (76 px gate =
+378535936, point blank 21 px = 28901376); pending deaths are a local array in `tick`, never saved;
+the press edge is computed before `held_buttons` is overwritten, and `held_buttons` updates every
+tick even while dead or frozen; the half arc is derived (`AIM_DIRECTIONS * STRIKE_ARC_DEGREES / 720`
+= 32); slot-1-first and rollback-across-a-hit tests; no saved duration (derived from the state).
+Arc test chosen: inside iff `dot >= 0` and `|cross| * cos(h) <= dot * sin(h)` with h = 32 aim
+units; at 45 degrees cos = sin in the table, so the 45-degree edge is exactly inclusive, with no
+squares and no overflow.
+**For the owner (not a stop).** No input buffer: a Strike pressed during recovery and still held
+when recovery ends is lost (prototype behaviour, felt more online). The arc is the GDD's 90
+degrees, not the prototype's 0.8 rad (about 92).
+
+## P1.10 outcome
+
+**Built.** `Strike.hits` (range gate, point blank, inclusive arc via cross/dot), action states
+IDLE/WINDUP/STRIKE/RECOVERY with frame counters, `hit_done`, `dead`, duel `outcome` in the header,
+state v4; regen and stepping skip the dead; the duel freezes once decided.
+**Review.** Scope: PASS. `network-programmer`: no MUST/SHOULD; NIT deferred: `load_state` does
+not range-check `outcome`/`action` (fine while states only come from our own ring; check it in the
+desync-dump tool, P1.40). `qa-tester`: added the end of the live window (N+10 hits, N+11 does not),
+a post-hit state round trip (dead, hit_done, outcome, action), and Strike costs no Ink (0 -> 18
+after 9 ticks); fixed the plan's "strictly inside" wording. Rejected: none.
+**Try it.** Nothing visible yet.

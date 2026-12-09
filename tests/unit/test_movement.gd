@@ -11,7 +11,7 @@ const SOUTH_EAST: int = Tuning.AIM_DIRECTIONS / 8
 const CREEP: int = 1 << InputFrame.ButtonBit.CREEP
 const PX: int = Tuning.SUBPX_PER_PX
 const R: int = Tuning.PLAYER_RADIUS_PX * Tuning.SUBPX_PER_PX
-const SLOT_FIELDS_START: int = 3
+const SLOT_FIELDS_START: int = 4  # after the header: version, arena, frame, outcome
 const X_FIELD: int = 1
 const Y_FIELD: int = 2
 

@@ -22,7 +22,11 @@ const ROUNDS_TO_WIN: int = 5
 
 # Strike
 const STRIKE_STARTUP_FRAMES: int = 8
+const STRIKE_ACTIVE_FRAMES: int = 3
 const STRIKE_RECOVERY_FRAMES: int = 20
+const STRIKE_RANGE_PX: int = 62
+## Closer than this (centre to centre), a Strike hits whatever the facing (1.5 player radii).
+const STRIKE_POINT_BLANK_PX: int = 21
 const STRIKE_ARC_DEGREES: int = 90
 
 # Heavy Stroke (hold Strike)

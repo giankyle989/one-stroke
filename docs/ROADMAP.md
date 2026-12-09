@@ -35,7 +35,7 @@ two PCs finish a first-to-5 match over Steam P2P (Spacewar, app 480) with no des
 - [x] P1.7 [data] Arena Resource script and the Bamboo Grove `.tres` from the approved blockout.
 - [x] P1.8 [sim] Movement: run and creep, arena bounds and obstacle collision from arena data.
 - [x] P1.9 [sim] Ink pool: max, regen, costs.
-- [ ] P1.10 [sim] Strike: startup, arc hitbox, recovery; kill and same-frame trade.
+- [x] P1.10 [sim] Strike: startup, arc hitbox, recovery; kill and same-frame trade.
 - [ ] P1.11 [sim] Heavy Stroke: charge, lane, slash hitbox, Barrier break, recovery.
 - [ ] P1.12 [sim] Ink Needle: cast, projectile, obstacle blocking.
 - [ ] P1.13 [sim] Barrier and Reflect: activation delay, Ink drain, 6f Reflect window and refund.
