@@ -176,3 +176,65 @@ side-wall clamp, all four face pushes with exact values, slot 1 creep. Its "null
 finding is handled by the assert: `from_data` returning null is the failure path, documented.
 Rejected: none.
 **Try it.** Nothing visible yet (views start at P1.20).
+
+## P1.9 - Ink pool (plan)
+
+**Goal.** Each player has an Ink pool: max 3, regenerating, with spend and refund rules that the
+actions in P1.10-P1.14 call.
+
+**Acceptance.**
+- Ink is stored in sub-units: `Tuning.INK_SUBUNITS` 300 per Ink (divisible by both
+  `INK_REGEN_FRAMES` 150 and `BARRIER_INK_DRAIN_FRAMES` 60, so regen is exactly 2 and Barrier drain
+  exactly 5 sub-units per frame, no remainder drift).
+- Players start with full Ink: 900. (The prototype refills at every round start; the round reset
+  itself is P1.15.)
+- Order in a tick, per player: regen first, then actions and Barrier drain (later steps), then
+  hits and refunds; so a spend on the frame Ink reaches 300 succeeds (proto:194, 239).
+- Every tick, each player gains 300 / 150 = 2 sub-units, capped at 900 (continuous, as the
+  prototype: `ink = min(INKMAX, ink + 1/150)` every frame, proto:194). From 0 it takes exactly 150
+  frames to reach 1 Ink and 450 to refill.
+- `Ink.try_spend(p, n)` succeeds only if `ink >= n * 300` (whole Ink, proto:187-189), subtracting
+  exactly `n * 300`; otherwise it changes nothing and returns false.
+- `Ink.refund(p, n)` adds `n * 300` capped at 900 (Reflect, proto:239).
+- `Ink.drain(p)` subtracts 5 per frame, floored at 0 (Barrier, proto:206), returning false when
+  empty: a result <= 0 clamps to 0 and returns false (the guard ends at exactly 0). Used by P1.13.
+  Worked example (regen then drain each frame, from full): 895 after frame 1, then -3 per frame,
+  empty on frame 300.
+- `INK_SUBUNITS` is divisible by `INK_REGEN_FRAMES` and `BARRIER_INK_DRAIN_FRAMES` (Tuning test).
+- Regen stops only while dead (P1.10 adds death).
+- The field is saved, loaded and hashed (`STATE_FORMAT_VERSION` 3).
+
+**Files.** `scripts/tuning.gd`, `scripts/sim/ink.gd` (new), `player_state.gd`, `duel_sim.gd`, tests.
+**Open question resolved by the prototype.** "+1 every 2.5 s" is read as continuous regen with a
+whole-Ink spend threshold, as the prototype does (the owner chose to port the prototype as-is);
+regen continues during the Barrier, so net drain is 3 sub-units per frame.
+**Design review.** `systems-designer` checks the reading against PROJECT_CONTEXT and the GDD.
+
+**Design review (`systems-designer`).** Agreed with continuous regen, whole-Ink spend and 300;
+applied: Tuning divisibility guard, regen-first order, drain ends at <= 0, refund at 750 gives 900
+(the extra is lost), regen frozen only while dead, round reset noted for P1.15.
+Flagged as owner-level but already settled by "port the prototype as-is": regen continues during
+the Barrier (a full Barrier lasts 300 frames, 180 without regen; GDD 10 "Barrier balance" is
+open), and the Strike stays free (GDD 10 "Strike cost" is open). Logged for the owner, not a stop.
+
+## P1.9 outcome
+
+**Built.** `Ink` (regen 2/frame capped at 900, whole-Ink `try_spend`, capped `refund`, Barrier
+`drain` ending at <= 0), `PlayerState.ink`, state v3, `Tuning.INK_SUBUNITS` 300 with divisibility
+guard. Process note: the tests were written before the code but not run red in between.
+**Review.** Scope: PASS. `network-programmer`: no MUST/SHOULD; NITs applied (`count > 0` asserts,
+regen doc says death must gate it). `qa-tester`: added rollback re-simulation with Ink below full
+(depths 1, 8, 20; 200 at frame 100) and a tick after load (123 -> 125); negative counts covered by
+the asserts. Rejected: none.
+**Owner to note.** Regen keeps running during the Barrier (prototype behaviour; a full Barrier lasts
+300 frames, 180 without regen) and the Strike stays free; both follow "port as-is", GDD 10 lists
+them as open.
+
+## Stopped before P1.10
+
+Context is long; stopping with P1.9 committed. Resume with `/build-loop until P1.15` at P1.10
+(Strike). P1.10 notes from the prototype: windup 8 f, then 3 active frames (`F.sa`, needs a Tuning
+constant), recovery 20 f; no movement in windup/strike/recovery; facing updates only when idle;
+hit if centre distance <= 62 + 14 px and (distance < 21 px or within the 90-degree arc); the
+press is an edge from `held_buttons`, computed before it is overwritten; both hitting on the same
+frame is a trade (each melee check ignores the attacker's own pending death).

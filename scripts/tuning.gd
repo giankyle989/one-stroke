@@ -51,6 +51,8 @@ const DASH_INK_COST: int = 1
 # Ink
 const INK_MAX: int = 3
 const INK_REGEN_FRAMES: int = 150
+## Ink is stored in sub-units: divisible by the regen and Barrier drain frames, so both are whole.
+const INK_SUBUNITS: int = 300
 
 # Stealth and reveal
 const FOOTPRINT_FADE_FRAMES: int = 60

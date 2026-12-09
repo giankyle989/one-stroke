@@ -41,3 +41,8 @@ func test_movement_matches_the_prototype() -> void:
 	assert_eq(Tuning.CREEP_SPEED_SUBPX, (Tuning.SUBPX_PER_PX * 13 + 5) / 10)
 	var radius: int = Tuning.PLAYER_RADIUS_PX * Tuning.SUBPX_PER_PX
 	assert_lt(Tuning.RUN_SPEED_SUBPX, radius, "a step is shorter than the radius")
+
+
+func test_ink_sub_units_divide_evenly() -> void:
+	assert_eq(Tuning.INK_SUBUNITS % Tuning.INK_REGEN_FRAMES, 0, "regen per frame is whole")
+	assert_eq(Tuning.INK_SUBUNITS % Tuning.BARRIER_INK_DRAIN_FRAMES, 0, "drain per frame is whole")

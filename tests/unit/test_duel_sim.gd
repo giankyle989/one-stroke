@@ -49,11 +49,13 @@ func test_new_sim() -> void:
 
 
 func test_new_sim_checksum_is_pinned() -> void:
-	# [version 2, arena 4069552293, frame 0, (held, x, y, facing) per slot]
-	assert_eq(DuelSim.STATE_FORMAT_VERSION, 2)
-	var expected: PackedInt64Array = [2, 4069552293, 0, 0, 87040, 286720, 192, 0, 87040, 20480, 64]
+	# [version 3, arena 4069552293, frame 0, (held, x, y, facing, ink) per slot]
+	assert_eq(DuelSim.STATE_FORMAT_VERSION, 3)
+	var expected: PackedInt64Array = [
+		3, 4069552293, 0, 0, 87040, 286720, 192, 900, 0, 87040, 20480, 64, 900
+	]
 	assert_eq(_sim().save_state(), expected)
-	assert_eq(_sim().checksum(), 3281789274)
+	assert_eq(_sim().checksum(), 3315710035)
 
 
 func test_tick_advances_one_frame_and_stores_held_levels_by_slot() -> void:
@@ -194,7 +196,9 @@ func test_tick_uses_the_wire_form_of_local_input() -> void:
 	assert_eq(local.players[0].held_buttons, 31)
 	assert_eq(local.players[0].facing, 15, "aim 9999 keeps its low 8 bits")
 	assert_eq(
-		local.checksum(), 2941396107, "[2, arena, 1, 31, 87040, 286720, 15, 0, 87040, 20480, 0]"
+		local.checksum(),
+		220334050,
+		"[3, arena, 1, 31, 87040, 286720, 15, 900, 0, 87040, 20480, 0, 900]"
 	)
 	assert_eq(local.checksum(), remote.checksum())
 

@@ -9,7 +9,7 @@ extends RefCounted
 ## The simulation never keeps a reference to data passed in (inputs or loaded arrays).
 
 ## Bump whenever the saved layout changes; peers on different versions must not play.
-const STATE_FORMAT_VERSION: int = 2  # not-tuning: format version, bumped by hand
+const STATE_FORMAT_VERSION: int = 3  # not-tuning: format version, bumped by hand
 const PLAYER_COUNT: int = 2  # not-tuning: one-versus-one is fixed (PROJECT_CONTEXT)
 
 const _VERSION_INDEX: int = 0
@@ -32,6 +32,7 @@ func _init(geometry: ArenaGeometry) -> void:
 		p.pos_x = arena.spawns[o]
 		p.pos_y = arena.spawns[o + 1]
 		p.facing = arena.spawns[o + ArenaGeometry.SPAWN_FIELDS - 1]
+		p.ink = Ink.full()
 		players.append(p)
 
 
@@ -45,6 +46,7 @@ func tick(inputs: Array[InputFrame]) -> bool:
 		# frame with out-of-range fields must be read exactly as the peer reads it.
 		var input: InputFrame = InputFrame.from_packed(inputs[i].to_packed())
 		players[i].held_buttons = input.buttons
+		Ink.regen(players[i])
 		Movement.apply(players[i], input, arena)
 	frame += 1
 	return true
