@@ -423,3 +423,27 @@ stay held levels, ADR 0006). This changes feel and the input contract, so it is 
    prototype comparison).
 2. Edge only, like the Strike.
 Resume with `/build-loop until P1.15` after deciding; the P1.12 plan above is ready to build.
+
+## P1.12 resumed (owner: "Port the 6f buffer")
+
+Owner chose option 1: ADR 0008. A NEEDLE press edge sets `needle_buffer` = 6; it counts as
+pressed while above 0, is cleared when the cast starts, and counts down at the end of each live
+tick (window T..T+5). A buffered press without enough Ink keeps waiting inside the window. The
+Strike stays unbuffered. Dash will use the same rule in P1.14.
+Built as planned plus the review findings: `Needle` pool class (`launch`, `half_step`, `touches`,
+`clear`), `NEEDLE_HALF_STEPS` 2 in Tuning instead of a literal, `ArenaData.validate()` rejects
+obstacles no thicker than a half-step (9.5 px). State v6 (needle_buffer + 4 x 9 needle fields);
+pins re-derived independently in PowerShell (v5 reconstruction reproduced the old pins first).
+
+## P1.12 outcome
+
+**Review.** Scope: PASS. `network-programmer`: no MUST; applied SHOULD: `Needle.launch` does its
+products in 64-bit `int` (Vector2i parts are 32-bit) and a waiting buffer (Ink short) survives a
+load. Confirmed the buffer window matches `peek()` (6 processed ticks) and that a same-tick Strike
+leaves the Needle buffer alone, as `clr` only runs on cast. `qa-tester`: added the press turning
+while CAST and recovery neither move nor turn, a pending target ignored (the needle flies on), the
+strict 17 px hit radius at 4352 vs 4351, x == W and an obstacle edge not stopping a needle, a
+decided duel freezing needles and the buffer, and the 9 px thin-obstacle edge (twin pair). Tests
+split into `test_needle.gd` (flight) and `test_needle_buffer.gd` (cast and buffer) for the lint
+method limit. Rejected: none.
+**Carry to P1.13.** Reflect resets a needle's range and swaps its owner: re-prove the 4-slot bound.

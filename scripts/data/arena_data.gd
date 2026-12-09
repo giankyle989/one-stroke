@@ -58,6 +58,9 @@ func _validate_obstacle(i: int, errors: PackedStringArray) -> void:
 	var r: Rect2i = obstacles[i]
 	if not Rect2i(Vector2i.ZERO, size_px).encloses(r) or r.size.x <= 0 or r.size.y <= 0:
 		errors.append("obstacle %d %s is empty or outside the arena" % [i, r])
+	elif mini(r.size.x, r.size.y) * Tuning.SUBPX_PER_PX <= _needle_half_step():
+		# a needle point samples its line once per half-step
+		errors.append("obstacle %d %s is thin enough for a needle half-step to skip" % [i, r])
 	var wall: int = Tuning.PLAYER_RADIUS_PX * 2
 	if (
 		mini(r.position.x, r.position.y) < wall
@@ -106,3 +109,7 @@ static func _gap_squared(a: Rect2i, b: Rect2i) -> int:
 
 static func _squared(n: int) -> int:
 	return n * n
+
+
+static func _needle_half_step() -> int:
+	return Tuning.NEEDLE_SPEED_SUBPX / Tuning.NEEDLE_HALF_STEPS

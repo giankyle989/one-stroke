@@ -45,6 +45,19 @@ const HEAVY_TIP_EXTRA_SUBPX: int = 2150
 # Ink Needle
 const NEEDLE_CAST_FRAMES: int = 12
 const NEEDLE_INK_COST: int = 1
+const NEEDLE_RECOVERY_FRAMES: int = 10
+## 19 px per frame, flown in NEEDLE_HALF_STEPS steps; must divide by NEEDLE_HALF_STEPS.
+const NEEDLE_SPEED_SUBPX: int = 4864
+const NEEDLE_HALF_STEPS: int = 2
+const NEEDLE_RANGE_PX: int = 560
+## The needle appears this far beyond the thrower's edge.
+const NEEDLE_SPAWN_GAP_PX: int = 6
+## A needle hits when its point is closer than the player radius plus this margin.
+const NEEDLE_HIT_MARGIN_PX: int = 3
+## Saved needle slots; one needle per player per 23 frames living at most 30 frames needs 2 each.
+const NEEDLE_SLOTS: int = 4
+## A Needle press keeps counting as pressed for this many ticks, from its own (ADR 0008).
+const INPUT_BUFFER_FRAMES: int = 6
 
 # Barrier and Reflect
 const BARRIER_ACTIVE_DELAY_FRAMES: int = 2

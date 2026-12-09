@@ -37,7 +37,7 @@ two PCs finish a first-to-5 match over Steam P2P (Spacewar, app 480) with no des
 - [x] P1.9 [sim] Ink pool: max, regen, costs.
 - [x] P1.10 [sim] Strike: startup, arc hitbox, recovery; kill and same-frame trade.
 - [x] P1.11 [sim] Heavy Stroke: charge, lane, slash hitbox, Barrier break, recovery.
-- [ ] P1.12 [sim] Ink Needle: cast, projectile, obstacle blocking.
+- [x] P1.12 [sim] Ink Needle: cast, projectile, obstacle blocking.
 - [ ] P1.13 [sim] Barrier and Reflect: activation delay, Ink drain, 6f Reflect window and refund. Includes the Heavy Stroke breaking the Barrier (deferred from P1.11).
 - [ ] P1.14 [sim] Dash: invulnerability, cancel window, decoy spawn.
 - [ ] P1.15 [sim] Round and match flow: spawn, kill sequence, trade replay, first to 5.

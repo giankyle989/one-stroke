@@ -134,3 +134,16 @@ func test_inset_bounds() -> void:
 	for bad: Vector2i in [Vector2i(200, 80), Vector2i(40, 300), Vector2i(-1, 80)]:
 		a.burn_final_inset_px = bad
 		assert_eq(_errors(a), 1, str(bad))
+
+
+func test_obstacles_are_thicker_than_a_needle_half_step() -> void:
+	# a 9.5 px half-step could skip a thinner obstacle
+	var a: ArenaData = _arena()
+	a.obstacles.append(Rect2i(195, 295, 10, 10))
+	a.obstacle_kinds = PackedInt32Array([ROCK, ROCK, ROCK])
+	assert_eq(a.validate(), PackedStringArray())
+	# 9 px (2304 sub-px) is not thicker than 2432: a twin pair, both rejected
+	a.obstacles[2] = Rect2i(100, 295, 9, 9)
+	a.obstacles.append(Rect2i(291, 296, 9, 9))
+	a.obstacle_kinds = PackedInt32Array([ROCK, ROCK, ROCK, ROCK])
+	assert_eq(_errors(a), 2)

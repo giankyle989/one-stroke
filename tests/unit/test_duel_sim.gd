@@ -49,14 +49,18 @@ func test_new_sim() -> void:
 
 
 func test_new_sim_checksum_is_pinned() -> void:
-	# [version 5, arena, frame 0, outcome 0,
-	#  (held, x, y, facing, ink, action, action_frame, hit_done, dead, origin_x, origin_y)]
-	assert_eq(DuelSim.STATE_FORMAT_VERSION, 5)
-	var expected: PackedInt64Array = [5, 4069552293, 0, 0]
-	expected.append_array([0, 87040, 286720, 192, 900, 0, 0, 0, 0, 0, 0])
-	expected.append_array([0, 87040, 20480, 64, 900, 0, 0, 0, 0, 0, 0])
+	# [version 6, arena, frame 0, outcome 0,
+	#  (held, x, y, facing, ink, action, action_frame, hit_done, dead, origin_x, origin_y,
+	#   needle_buffer) x 2, 4 empty needle slots x 9 fields]
+	assert_eq(DuelSim.STATE_FORMAT_VERSION, 6)
+	var expected: PackedInt64Array = [6, 4069552293, 0, 0]
+	expected.append_array([0, 87040, 286720, 192, 900, 0, 0, 0, 0, 0, 0, 0])
+	expected.append_array([0, 87040, 20480, 64, 900, 0, 0, 0, 0, 0, 0, 0])
+	var empty_slots: PackedInt64Array = PackedInt64Array()
+	empty_slots.resize(Tuning.NEEDLE_SLOTS * Needle.FIELD_COUNT)
+	expected.append_array(empty_slots)
 	assert_eq(_sim().save_state(), expected)
-	assert_eq(_sim().checksum(), 3708275789)
+	assert_eq(_sim().checksum(), 2168897966)
 
 
 func test_tick_advances_one_frame_and_stores_held_levels_by_slot() -> void:
@@ -197,7 +201,9 @@ func test_tick_uses_the_wire_form_of_local_input() -> void:
 	assert_eq(local.players[0].held_buttons, 31)
 	assert_eq(local.players[0].facing, 15, "aim 9999 keeps its low 8 bits")
 	assert_eq(
-		local.checksum(), 3961767421, "STRIKE in the junk starts a windup (action 1), facing 15"
+		local.checksum(),
+		1864963891,
+		"STRIKE in the junk starts a windup (action 1), facing 15; the NEEDLE press waits (5)"
 	)
 	assert_eq(local.checksum(), remote.checksum())
 
