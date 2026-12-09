@@ -9,13 +9,18 @@ extends RefCounted
 ## Applies one frame of `input` to `p`. `input` is already in its wire form.
 static func apply(p: PlayerState, input: InputFrame, arena: ArenaGeometry) -> void:
 	p.facing = input.aim
-	if input.move_dir == InputFrame.NO_MOVE:
-		return
 	var speed: int = Tuning.RUN_SPEED_SUBPX
 	if input.is_held(InputFrame.ButtonBit.CREEP):
 		speed = Tuning.CREEP_SPEED_SUBPX
+	move(p, input.move_dir, speed, arena)
+
+
+## Moves `p` one frame toward `move_dir` (or not at all for NO_MOVE) at `speed` sub-px.
+static func move(p: PlayerState, move_dir: int, speed: int, arena: ArenaGeometry) -> void:
+	if move_dir == InputFrame.NO_MOVE:
+		return
 	# division truncates toward zero, so opposite directions give exactly opposite steps
-	var step: Vector2i = FixedMath.dir_vector(input.move_dir) * speed / FixedMath.ONE
+	var step: Vector2i = FixedMath.dir_vector(move_dir) * speed / FixedMath.ONE
 	var r: int = Tuning.PLAYER_RADIUS_PX * Tuning.SUBPX_PER_PX
 	var x: int = p.pos_x + step.x
 	var y: int = p.pos_y + step.y

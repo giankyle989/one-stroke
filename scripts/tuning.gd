@@ -16,6 +16,8 @@ const DISCONNECT_GRACE_FRAMES: int = 600
 const PLAYER_RADIUS_PX: int = 14
 const RUN_SPEED_SUBPX: int = 768
 const CREEP_SPEED_SUBPX: int = 333
+## Moving while charging a Heavy Stroke or holding the Barrier (1.2 px per frame, truncated).
+const SLOW_SPEED_SUBPX: int = 307
 
 # Match
 const ROUNDS_TO_WIN: int = 5
@@ -31,10 +33,14 @@ const STRIKE_ARC_DEGREES: int = 90
 
 # Heavy Stroke (hold Strike)
 const HEAVY_CHARGE_FRAMES: int = 30
+## Counted from the press, like HEAVY_CHARGE_FRAMES; a hold this long releases by itself.
+const HEAVY_MAX_CHARGE_FRAMES: int = 90
 const HEAVY_DRAW_FRAMES: int = 4
 const HEAVY_RECOVERY_FRAMES: int = 30
 const HEAVY_LENGTH_PX: int = 150
 const HEAVY_WIDTH_PX: int = 36
+## How far past the drawn length the lane reaches: 0.6 player radii, truncated (prototype).
+const HEAVY_TIP_EXTRA_SUBPX: int = 2150
 
 # Ink Needle
 const NEEDLE_CAST_FRAMES: int = 12

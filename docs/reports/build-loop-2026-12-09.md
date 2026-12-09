@@ -302,3 +302,65 @@ desync-dump tool, P1.40). `qa-tester`: added the end of the live window (N+10 hi
 a post-hit state round trip (dead, hit_done, outcome, action), and Strike costs no Ink (0 -> 18
 after 9 ticks); fixed the plan's "strictly inside" wording. Rejected: none.
 **Try it.** Nothing visible yet.
+
+## P1.10 committed
+
+## P1.11 - Heavy Stroke (plan)
+
+**Goal.** Holding Strike past the windup charges; releasing after 30 frames draws a 150 x 36 px
+lane slash ahead, then 30 frames of recovery. (Barrier break waits for the Barrier, P1.13.)
+
+**Acceptance (proto:201-203, 218-219).**
+- At the end of the windup (tick N+8), if STRIKE is still held the player enters CHARGE instead of
+  striking. Each CHARGE tick the counter rises first; then if STRIKE is released, or the counter
+  reaches the new `HEAVY_MAX_CHARGE_FRAMES` 90 (proto `hmax`), the player releases: a HEAVY slash
+  if the counter >= `HEAVY_CHARGE_FRAMES` 30, else a normal Strike (live that tick).
+- While charging the player turns to aim and moves at the new `SLOW_SPEED_SUBPX` 307 (1.2 px/f,
+  approved blockout section 6), including on the release tick (the prototype applies the charge's
+  slow move after the release).
+- HEAVY lasts `HEAVY_DRAW_FRAMES` 4 ticks (counter 0..3), the hitbox checked each tick after
+  stepping; then HEAVY_RECOVERY for `HEAVY_RECOVERY_FRAMES` 30, then IDLE. No movement or turning
+  in HEAVY or its recovery.
+- Lane hitbox, from the player's centre along facing (both fixed during HEAVY): with along =
+  dot(target - centre, facing) and across = |cross|, a hit iff along >= -R, along <= len + 0.6 R and
+  across <= `HEAVY_WIDTH_PX` / 2 + R, where len = `HEAVY_LENGTH_PX` x counter / 4 (0, 37.5, 75,
+  112.5 px on the 4 live ticks, as in the prototype, which never draws the full 150). 0.6 R = new
+  `HEAVY_TIP_EXTRA_SUBPX` 2150 (8.4 px). All in exact integer comparisons on the Q16 dot/cross.
+- One hit per slash (`hit_done`), kill and trade rules as P1.10. Obstacles never block it.
+- A Strike landing on a charging player kills them (they are not protected).
+- State: two new action values (CHARGE, HEAVY, HEAVY_RECOVERY); no new fields;
+  `STATE_FORMAT_VERSION` 5 (action meanings changed).
+
+**Files.** `tuning.gd`, `player_state.gd`, `duel_sim.gd`, `strike.gd` (lane test), `movement.gd`
+(speed parameter), tests. **ADR.** No.
+**Not here.** Barrier break (P1.13), bamboo debris and decoy cuts (views, P1.18), Splash Reveal
+while charging (P1.17).
+
+**Design reviews, all adopted.** `systems-designer` (blocking): the counter does not reset on
+entering CHARGE (proto:201 switches state without `go()`), so 30 and 90 count from the press:
+CHARGE from N+8; a release on N+9..N+29 gives a Strike live that tick, on N+30 or later a HEAVY;
+held, it is forced at N+90. HEAVY live on R..R+3 (length 0 / 9600 / 19200 / 28800 sub-px),
+HEAVY_RECOVERY from R+4, IDLE at R+34, next press R+35. The lane origin is the centre before the
+release tick's slow move (proto stores `hx, hy` in `startStrike`, then moves): two new saved
+fields `origin_x`, `origin_y`. Order on a CHARGE tick: counter, turn to aim, release check
+against this tick's held level (never the edge), then the slow move. `network-programmer`:
+length multiplies before dividing by `HEAVY_DRAW_FRAMES`; slow speed replaces creep (307 even
+with CREEP held); release on 29/30, auto-release at 90 with the button still held (no new
+windup), rollback moving the release earlier/later; the three actions are appended after
+RECOVERY; `HEAVY_TIP_EXTRA_SUBPX` documented as 0.6 R truncated.
+**For the owner (not a stop; port as-is).** A short hold Strikes one tick later than a tap (on the
+release tick, from N+9). The full 150 px is never live: reach peaks at 112.5 + 8.4 px, as in the
+prototype, though PROJECT_CONTEXT says "~150 px".
+
+## P1.11 outcome
+
+**Built.** CHARGE (counter from the press, release on the held level, forced at 90, slow move
+307 ignoring creep, turns to aim), HEAVY (4 live ticks, lane from the pre-move origin), HEAVY
+RECOVERY 30; `Strike.lane_hits`; `Movement.move`; `origin_x/y`; state v5.
+**Review.** Scope: PASS (asked that P1.13 carry the Barrier break: added to the roadmap step).
+`network-programmer`: no MUST/SHOULD; NIT checked: a Strike released from CHARGE measures from the
+centre after the slow move, which is what the prototype's `melee` does (it uses `p.x` for Strikes,
+`hx` only for Heavies). `qa-tester`: added early and late release mispredictions across the 30
+boundary, no turning/moving in HEAVY and its recovery (idle at R+34), obstacles not blocking the
+lane (R5 between, 116 px), the early-release Strike's hit tick, a Heavy-vs-Strike trade.
+Rejected: none.

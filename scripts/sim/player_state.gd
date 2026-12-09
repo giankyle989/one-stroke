@@ -3,7 +3,7 @@ extends RefCounted
 ## One player's simulation state. Every field is written by write_to and read by read_from, in
 ## the same order, so it is saved, restored and hashed (ADR 0006).
 
-enum Action { IDLE, WINDUP, STRIKE, RECOVERY }
+enum Action { IDLE, WINDUP, STRIKE, RECOVERY, CHARGE, HEAVY, HEAVY_RECOVERY }
 
 const _Y: int = 2  # not-tuning: field offset
 const _FACING: int = 3  # not-tuning: field offset
@@ -12,9 +12,11 @@ const _ACTION: int = 5  # not-tuning: field offset
 const _ACTION_FRAME: int = 6  # not-tuning: field offset
 const _HIT_DONE: int = 7  # not-tuning: field offset
 const _DEAD: int = 8  # not-tuning: field offset
+const _ORIGIN_X: int = 9  # not-tuning: field offset
+const _ORIGIN_Y: int = 10  # not-tuning: field offset
 
 ## Number of ints this player occupies in the saved state.
-const FIELD_COUNT: int = 9  # not-tuning: one per field above
+const FIELD_COUNT: int = 11  # not-tuning: one per field above
 
 ## Buttons held on the last ticked frame (InputFrame.ButtonBit bits), for tap and release edges.
 var held_buttons: int = 0
@@ -33,6 +35,9 @@ var action_frame: int = 0
 var hit_done: bool = false
 ## True once killed; a dead player does nothing until the round resets.
 var dead: bool = false
+## Where the current Heavy Stroke lane starts (the centre when it was released), sub-px.
+var origin_x: int = 0
+var origin_y: int = 0
 
 
 func write_to(out: PackedInt64Array, offset: int) -> int:
@@ -45,6 +50,8 @@ func write_to(out: PackedInt64Array, offset: int) -> int:
 	out[offset + _ACTION_FRAME] = action_frame
 	out[offset + _HIT_DONE] = int(hit_done)
 	out[offset + _DEAD] = int(dead)
+	out[offset + _ORIGIN_X] = origin_x
+	out[offset + _ORIGIN_Y] = origin_y
 	return offset + FIELD_COUNT
 
 
@@ -58,4 +65,6 @@ func read_from(data: PackedInt64Array, offset: int) -> int:
 	action_frame = data[offset + _ACTION_FRAME]
 	hit_done = data[offset + _HIT_DONE] != 0
 	dead = data[offset + _DEAD] != 0
+	origin_x = data[offset + _ORIGIN_X]
+	origin_y = data[offset + _ORIGIN_Y]
 	return offset + FIELD_COUNT

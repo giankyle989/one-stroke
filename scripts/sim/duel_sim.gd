@@ -18,7 +18,7 @@ extends RefCounted
 enum Outcome { NONE, SLOT_0_WINS, SLOT_1_WINS, TRADE }
 
 ## Bump whenever the saved layout changes; peers on different versions must not play.
-const STATE_FORMAT_VERSION: int = 4  # not-tuning: format version, bumped by hand
+const STATE_FORMAT_VERSION: int = 5  # not-tuning: format version, bumped by hand
 const PLAYER_COUNT: int = 2  # not-tuning: one-versus-one is fixed (PROJECT_CONTEXT)
 
 const _VERSION_INDEX: int = 0
@@ -83,8 +83,30 @@ func _step(p: PlayerState, input: InputFrame, pressed: int) -> void:
 		PlayerState.Action.WINDUP:
 			p.action_frame += 1
 			if p.action_frame >= Tuning.STRIKE_STARTUP_FRAMES:
-				_enter(p, PlayerState.Action.STRIKE)
-				p.hit_done = false
+				if input.is_held(InputFrame.ButtonBit.STRIKE):
+					# still held: charge, counting on from the press (the counter is not reset)
+					p.action = PlayerState.Action.CHARGE
+				else:
+					_release(p, PlayerState.Action.STRIKE)
+		PlayerState.Action.CHARGE:
+			p.action_frame += 1
+			p.facing = input.aim
+			var held: bool = input.is_held(InputFrame.ButtonBit.STRIKE)
+			if not held or p.action_frame >= Tuning.HEAVY_MAX_CHARGE_FRAMES:
+				if p.action_frame >= Tuning.HEAVY_CHARGE_FRAMES:
+					_release(p, PlayerState.Action.HEAVY)
+				else:
+					_release(p, PlayerState.Action.STRIKE)
+			# the charge's slow move applies on the release tick too, after the lane origin is set
+			Movement.move(p, input.move_dir, Tuning.SLOW_SPEED_SUBPX, arena)
+		PlayerState.Action.HEAVY:
+			p.action_frame += 1
+			if p.action_frame >= Tuning.HEAVY_DRAW_FRAMES:
+				_enter(p, PlayerState.Action.HEAVY_RECOVERY)
+		PlayerState.Action.HEAVY_RECOVERY:
+			p.action_frame += 1
+			if p.action_frame >= Tuning.HEAVY_RECOVERY_FRAMES:
+				_enter(p, PlayerState.Action.IDLE)
 		PlayerState.Action.STRIKE:
 			p.action_frame += 1
 			if p.action_frame >= Tuning.STRIKE_ACTIVE_FRAMES:
@@ -93,6 +115,14 @@ func _step(p: PlayerState, input: InputFrame, pressed: int) -> void:
 			p.action_frame += 1
 			if p.action_frame >= Tuning.STRIKE_RECOVERY_FRAMES:
 				_enter(p, PlayerState.Action.IDLE)
+
+
+## Starts a live Strike or Heavy Stroke from the current centre and facing.
+func _release(p: PlayerState, action: PlayerState.Action) -> void:
+	_enter(p, action)
+	p.hit_done = false
+	p.origin_x = p.pos_x
+	p.origin_y = p.pos_y
 
 
 func _enter(p: PlayerState, action: PlayerState.Action) -> void:
@@ -106,11 +136,14 @@ func _melee(i: int, pending: Array[bool]) -> void:
 	var p: PlayerState = players[i]
 	var other: int = 1 - i
 	var o: PlayerState = players[other]
-	if p.dead or p.action != PlayerState.Action.STRIKE or p.hit_done:
+	if p.dead or p.hit_done or o.dead or pending[other]:
 		return
-	if o.dead or pending[other]:
-		return
-	if Strike.hits(p, o):
+	var hit: bool = false
+	if p.action == PlayerState.Action.STRIKE:
+		hit = Strike.hits(p, o)
+	elif p.action == PlayerState.Action.HEAVY:
+		hit = Strike.lane_hits(p, o)
+	if hit:
 		p.hit_done = true
 		pending[other] = true
 
