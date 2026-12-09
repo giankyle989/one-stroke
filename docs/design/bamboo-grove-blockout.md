@@ -1,6 +1,6 @@
-# Bamboo Grove: blockout (P1.6 draft)
+# Bamboo Grove: blockout (P1.6)
 
-Status: draft for owner approval. Author: level-designer. Feeds P1.7 (arena `.tres`) and P1.8 (movement and collision).
+Status: approved by the owner 2026-12-09, ported as-is from the prototype. Author: level-designer. Feeds P1.7 (arena `.tres`) and P1.8 (movement and collision).
 
 Skill emphasis (GDD 5.2): close-range ambushes and decoy reads; dense bamboo and rock, many short blind corners.
 
@@ -177,3 +177,15 @@ Per-arena values (size, obstacles, spawns, final burn inset) belong in `data/are
    - Recommendation: rotate player 1's camera 180 degrees, so that with point symmetry both players see the identical arena. Otherwise the 3/4 sprite occlusion differs for the north player.
 5. **After 40 s.** The prototype holds the safe area at 30% indefinitely; the 20-45 s round target is not enforced. Continue shrinking, or something else? This decision belongs to systems-designer and the owner.
 6. **Line-of-sight model** (for gameplay-programmer, task 3). The prototype samples rays every 10 px against three target points (centre and +/- 0.8R, proto:153-155). The sim should use an exact integer segment-vs-rect test, with rect edges not blocking, to keep the slits and corner behaviour in this document.
+
+## 8. Owner decisions (2026-12-09)
+
+Approved: port the prototype layout as-is.
+1. Cover: keep the prototype's cover; measure the hidden share once line of sight exists (P1.16)
+   and revisit only if play shows a problem.
+2. All obstacles are low, as in the prototype.
+3. The rock/bamboo mix stays (kind affects art only).
+5. The safe area holds at 30% after 40 s, as in the prototype.
+6. Line of sight uses the exact integer segment-vs-rectangle test.
+4. Camera orientation (portrait vs the 1280 x 720 landscape viewport, and rotating player 1's view)
+   is still open: decided before P1.21, the view step. The arena itself does not depend on it.

@@ -91,3 +91,6 @@ run, creep, Dash, Needle, Strike range) cited to prototype lines. Coverage figur
 5. After 40 s the safe area holds at 30% with no limit, so rounds can pass 45 s. Keep shrinking?
 6. Line of sight: exact integer segment-vs-rectangle test (edges do not block); matters for the
    10 px sight slits at x 240-250 and 430-440. (Technical; P1.16 unless the owner objects.)
+
+**P1.6 approved** by the owner: port as-is. Decisions in the blockout doc, section 8. Camera
+orientation stays open until P1.21.
