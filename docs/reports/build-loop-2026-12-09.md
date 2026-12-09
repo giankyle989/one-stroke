@@ -67,3 +67,27 @@ loads rejected; aim expectation derived from `AIM_DIRECTIONS`. Packet-format rul
 in ADR 0006. Rejected: none.
 
 **Try it.** Nothing visible changes; no launch needed.
+
+## P1.5 committed: 2d133be (pushed)
+
+## P1.6 - Bamboo Grove map design (stopped for owner approval)
+
+Draft by `level-designer`: `docs/design/bamboo-grove-blockout.md`. It ports the prototype
+layout: 680 x 1200 px, 4 bamboo clumps and 5 rocks (axis-aligned rectangles), point-symmetric
+through (340, 600); spawns (340, 80) and (340, 1120), about 1073 px apart = 5.96 s at the
+prototype's 3 px/f run; rock R1 blocks every spawn-to-spawn sightline; Burning Scroll as an inset
+rectangle shrinking to 30.0% at 40 s with three rocks left as cover. Tuning proposals (radius,
+run, creep, Dash, Needle, Strike range) cited to prototype lines. Coverage figures are estimates.
+
+**Open questions (owner):**
+1. Cover: the prototype hides about 60-80% of the arena, not the one third PROJECT_CONTEXT
+   targets. Port as-is for the side-by-side check and measure later, or thin rocks now? Is "one
+   third" over the whole arena or the visible screen?
+2. Are all obstacles "low" (Strikes pass over), as in the prototype? Do tall edges exist?
+3. Keep the rock-heavy mix (5 rocks, 4 bamboo) for an arena named Bamboo Grove?
+4. Camera: the GDD says "portrait 3/4 view" and the prototype view is portrait (about 480 x 1020 px
+   visible), but PROJECT_CONTEXT sets a 1280 x 720 landscape viewport, which shows about 30% less
+   ahead. Which is intended? And should player 1's camera rotate 180 degrees so both see the same arena?
+5. After 40 s the safe area holds at 30% with no limit, so rounds can pass 45 s. Keep shrinking?
+6. Line of sight: exact integer segment-vs-rectangle test (edges do not block); matters for the
+   10 px sight slits at x 240-250 and 430-440. (Technical; P1.16 unless the owner objects.)
