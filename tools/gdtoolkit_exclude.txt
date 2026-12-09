@@ -1,0 +1,10 @@
+# Files that gdtoolkit (gdformat/gdlint) cannot parse but Godot 4.7 accepts.
+# gdtoolkit lags behind Godot syntax; list such files here with a reason
+# rather than rewriting valid code to appease the tools.
+#
+# Format: one repo-relative, forward-slash path per line.
+# '#' starts a comment; blank lines are ignored.
+# Consumed by tools/check.ps1 and the edit hook.
+#
+# Example:
+#   scripts/foo.gd  # uses syntax gdtoolkit 4.5.0 cannot parse

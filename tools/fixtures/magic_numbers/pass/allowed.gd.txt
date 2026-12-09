@@ -1,0 +1,9 @@
+var a: int = 0
+var b: int = 1
+var c: int = -1
+var v: Vector2i = Vector2i.ZERO
+var x2: int = a + b_1
+var s: String = "8f startup and 3 ink"
+# comment with 30 in it
+var d: int = 2  # not-tuning: two players, a fact of the format
+var e: int = Tuning.STRIKE_STARTUP_FRAMES

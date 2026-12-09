@@ -1,0 +1,61 @@
+extends Node
+## Every global rule number, in simulation frames (60 per second) and integer units.
+## Starting values from docs/PROJECT_CONTEXT.md ("The duel") and the GDD; subject to playtesting.
+## The simulation reads these constants (the one allowed Node access, ADR 0001).
+
+# Simulation and netcode (ADR 0002)
+const SIM_HZ: int = 60
+const SUBPX_PER_PX: int = 256
+const AIM_DIRECTIONS: int = 256
+const INPUT_DELAY_FRAMES: int = 2
+const MAX_ROLLBACK_FRAMES: int = 8
+const CHECKSUM_INTERVAL_FRAMES: int = 60
+const DISCONNECT_GRACE_FRAMES: int = 600
+
+# Match
+const ROUNDS_TO_WIN: int = 5
+
+# Strike
+const STRIKE_STARTUP_FRAMES: int = 8
+const STRIKE_RECOVERY_FRAMES: int = 20
+const STRIKE_ARC_DEGREES: int = 90
+
+# Heavy Stroke (hold Strike)
+const HEAVY_CHARGE_FRAMES: int = 30
+const HEAVY_DRAW_FRAMES: int = 4
+const HEAVY_RECOVERY_FRAMES: int = 30
+const HEAVY_LENGTH_PX: int = 150
+const HEAVY_WIDTH_PX: int = 36
+
+# Ink Needle
+const NEEDLE_CAST_FRAMES: int = 12
+const NEEDLE_INK_COST: int = 1
+
+# Barrier and Reflect
+const BARRIER_ACTIVE_DELAY_FRAMES: int = 2
+const BARRIER_INK_DRAIN_FRAMES: int = 60
+const REFLECT_WINDOW_FRAMES: int = 6
+const REFLECT_INK_REFUND: int = 1
+
+# Dash
+const DASH_FRAMES: int = 12
+const DASH_INVULN_FRAMES: int = 8
+const DASH_CANCEL_FROM_FRAME: int = 3
+const DASH_INK_COST: int = 1
+
+# Ink
+const INK_MAX: int = 3
+const INK_REGEN_FRAMES: int = 150
+
+# Stealth and reveal
+const FOOTPRINT_FADE_FRAMES: int = 60
+const SPLASH_REVEAL_FRAMES: int = 36
+const DECOY_FRAMES: int = 48
+
+# Burning Scroll
+const BURN_START_FRAMES: int = 1200
+const BURN_FULL_FRAMES: int = 2400
+const BURN_FINAL_AREA_PERCENT: int = 30
+
+# Round end
+const KILL_SEQUENCE_FRAMES: int = 120

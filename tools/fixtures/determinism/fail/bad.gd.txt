@@ -1,0 +1,14 @@
+var a: float = 3
+var b: int = 0.5
+var c: Vector2 = Vector2i.ZERO
+var d: int = PI
+var e: int = sqrt(16)
+var f: int = pos.length()
+var g: int = randi()
+var h: int = Time.get_ticks_msec()
+var i: bool = Input.is_action_pressed("strike")
+var j: Object = get_tree()
+extends Node2D
+var k: Object = $Player
+func l() -> void: move_and_slide()
+var m: int = 1e3
